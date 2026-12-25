@@ -11,7 +11,7 @@ built from. That invariant is what test_narrate.py checks.
 from __future__ import annotations
 
 from dataclasses import dataclass
-from typing import Protocol
+from typing import Any, Protocol
 
 from .core import Case, RefusalError
 
@@ -72,9 +72,15 @@ class StubBackend:
 
 class OpenAIBackend:
     """Wraps an OpenAI-compatible chat client. Constructed lazily so that
-    importing this module never requires an API key or network access."""
+    importing this module never requires an API key or network access.
 
-    def __init__(self, client, model: str = "gpt-4o-mini"):
+    `client` is intentionally typed as Any: it only needs to expose the
+    same `.chat.completions.create(...)` shape as the real `openai.OpenAI`
+    client, and this module must not force that package as a hard
+    dependency just to type-check.
+    """
+
+    def __init__(self, client: Any, model: str = "gpt-4o-mini"):
         self.client = client
         self.model = model
 
@@ -84,7 +90,19 @@ class OpenAIBackend:
             messages=[{"role": "user", "content": prompt}],
             temperature=0.6,
         )
-        return response.choices[0].message.content
+        content = response.choices[0].message.content
+        if not isinstance(content, str):
+            # a real possibility, not a hypothetical: the Chat Completions
+            # API can return a null content field (e.g. a tool-call-only
+            # response), and silently returning that here would violate
+            # this method's str contract and surface as a confusing
+            # failure much further downstream
+            raise RuntimeError(
+                f"backend returned no usable text content (message.content was "
+                f"{content!r}); check whether the model tried to call a tool "
+                "instead of replying"
+            )
+        return content
 
 
 def narrate(case: Case, backend: NarrationBackend) -> str:
