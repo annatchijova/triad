@@ -17,6 +17,11 @@ from .narrate import (
     narrate,
     seal_for_narration,
 )
+from .propose import (
+    MalformedProposalError,
+    ProposedHypothesis,
+    propose_hypotheses,
+)
 
 __all__ = [
     "Anomaly",
@@ -24,14 +29,17 @@ __all__ = [
     "CaseDigest",
     "Hypothesis",
     "Law",
+    "MalformedProposalError",
     "NarrationBackend",
     "Observation",
     "OpenAIBackend",
     "Prediction",
+    "ProposedHypothesis",
     "RefusalError",
     "StubBackend",
     "TooCleanError",
     "Verdict",
     "narrate",
+    "propose_hypotheses",
     "seal_for_narration",
 ]

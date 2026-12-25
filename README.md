@@ -86,14 +86,57 @@ anything implementing `.narrate(prompt) -> str` -- changes only the wording;
 are untouched before and after the call, under every backend tried,
 including a real OpenAI call in `examples/narrate_with_openai.py`.
 
+## Proposal without decision power
+
+The narrator only describes an already-concluded `Case`. `triad.propose`
+goes one step further and lets an LLM generate candidate hypotheses from a
+free-text `Anomaly` -- which is a reasonable thing to delegate, since
+searching for plausible candidates is exactly what a model is good at.
+
+What it still cannot do is decide, or supply the mechanism that decides.
+`propose_hypotheses()` returns `ProposedHypothesis` objects with exactly
+three string fields -- `name`, `explains`, `predicted_statement` -- and
+nothing else. There is no `check` field and no code field, so a backend
+cannot smuggle an executable test into its own output no matter how it
+phrases it; `parse_proposals()` only ever reads those three keys out of
+whatever JSON comes back, and anything else -- a `"check": "os.system(...)"`
+key included by a hostile or careless backend -- is silently dropped, never
+evaluated (`tests/test_propose.py::test_extra_fields_from_the_backend_are_ignored_not_executed`
+checks this directly).
+
+The only way a proposal becomes a real, inductable `Hypothesis` is
+`proposal.to_hypothesis(check)`, and `check` has to be supplied by the
+caller every time. The LLM can suggest that "reordering the inputs should
+change the digest"; it cannot make that suggestion true by asserting it --
+some other code still has to write the function that actually reorders the
+inputs and compares digests, and that function is the real test. From
+there, the proposal is an ordinary `Hypothesis`: it still has to beat a
+rival through `Case.conclude()` like anything else.
+
+```python
+from triad import Anomaly, Observation, propose_hypotheses
+
+anomaly = Anomaly(
+    observation=Observation("..."),
+    baseline="...",
+    deviation="...",
+)
+proposals = propose_hypotheses(anomaly, backend, n=3)
+for p in proposals:
+    print(p.name, "->", p.predicted_statement)  # inert prose, nothing callable
+
+hypothesis = proposals[0].to_hypothesis(lambda: my_real_check())  # human decides the check
+```
+
 ## Status
 
 A toy, actively growing. Three Peircean primitives (`Observation`, `Anomaly`,
-`Law`), the loop (`Hypothesis`, `Prediction`, `Case`), and a narration layer
-that keeps the model out of the decision path. No persistence, no CLI, no
-claim that this is how anyone should structure real incident review — it is
-an experiment in whether a reasoning method can be partially type-checked
-rather than only narrated.
+a falsifiable `Law`), the loop (`Hypothesis`, `Prediction`, `Case`), a
+narration layer and a proposal layer that each let a model do real work
+(describe, suggest) while staying structurally unable to decide anything.
+No persistence, no CLI, no claim that this is how anyone should structure
+real incident review — it is an experiment in whether a reasoning method
+can be partially type-checked rather than only narrated.
 
 ```
 pip install -e .
