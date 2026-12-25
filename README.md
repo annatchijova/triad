@@ -146,7 +146,10 @@ adequate, but evidently easy to invert in practice). Reran the same
 sourdough anomaly three more times post-fix: 12/12 proposals now state the
 affirmative consequence correctly. Reran the original software example
 once more too, to confirm the fix didn't regress the domain it was
-designed against -- it didn't. The LLM can suggest that "reordering the inputs should
+designed against -- it didn't. Also checked the fix against `gpt-4o` and
+`gpt-4.1-mini` on the same sourdough anomaly (3 proposals each): 6/6
+correct polarity, so the fix is not specific to the model it was
+diagnosed and repaired against. The LLM can suggest that "reordering the inputs should
 change the digest"; it cannot make that suggestion true by asserting it --
 some other code still has to write the function that actually reorders the
 inputs and compares digests, and that function is the real test. From
@@ -227,6 +230,27 @@ content-effect survives: the name token keeps some pull on its own (100%
 clearly pulls weight too (the swap moved 4 of 10 picks). Reported as-is,
 without forcing a cleaner story than two conditions of 10 trials actually
 support.
+
+**That whole name-vs-content question turned out to be specific to
+gpt-4o-mini.** `examples/model_comparison.py` reruns the original
+unswapped menu (8 trials per model) against `gpt-4o` and `gpt-4.1-mini`.
+The property that generalizes: all three models found a genuine
+counterexample every single time (26/26 combined across 10+8+8 trials) --
+the architecture reliably produces real breaks, not asserted ones,
+regardless of model. The property that does *not* generalize: which world
+each model prefers. `gpt-4o-mini` picked `clock-skew` 9/10; `gpt-4o` was
+close to even (5/8 clock-skew, 3/8 network-retry); `gpt-4.1-mini` reversed
+the earlier pattern entirely (2/8 clock-skew, 6/8 network-retry). The
+"clock-skew reads as more obviously non-numeric" interpretation from the
+bias probe above was therefore a property of one model's reading of those
+two sentences, not a fact about the concepts themselves -- a correction
+worth stating plainly rather than letting the earlier framing stand
+unqualified. Time-to-find also varied: `gpt-4o-mini` took the first try
+5/10 times, `gpt-4o` only 1/8, `gpt-4.1-mini` 0/8 -- the newer/larger
+models in this small sample were *slower* to reach the real
+counterexample, consistently trying a float world first, which reads more
+like methodical elimination than like worse reasoning, but N is too small
+here to tell those apart with any confidence.
 
 ## Status
 
