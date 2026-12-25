@@ -163,6 +163,17 @@ and two that genuinely refute it (clock skew, a duplicated retry) --
 listed before it in the menu: it did not just take the first option, and
 it found a real break rather than asserting one.
 
+`examples/adversarial_experiment.py` repeats this 10 times with the menu
+order reshuffled independently each trial, to tell "found it once" from
+"finds it reliably." Over those 10 trials: it broke the law on a genuine
+counterexample every time (10/10), took the first try 5/10 times, and
+specifically picked `clock-skew` as the breaking world in 9/10 trials --
+only once going to `network-retry-duplicate` instead, and only after
+trying a float world first. That's a real, if small (N=10, one model, one
+toy domain), signal that the model is reading the one-line descriptions
+for which mechanism plausibly excludes floats, not guessing at random or
+anchoring on menu position.
+
 ## Status
 
 A toy, actively growing. Three Peircean primitives (`Observation`, `Anomaly`,
