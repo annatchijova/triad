@@ -1,0 +1,9 @@
+[project]
+name = "triad"
+version = "0.1.0"
+description = "Peircean abduction as a type system: a hypothesis that cannot predict cannot compile."
+requires-python = ">=3.11"
+license = "Apache-2.0"
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
