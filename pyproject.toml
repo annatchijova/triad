@@ -6,7 +6,7 @@ requires-python = ">=3.11"
 license = "Apache-2.0"
 
 [project.optional-dependencies]
-dev = ["pytest", "hypothesis"]
+dev = ["pytest", "hypothesis", "mypy"]
 examples = ["openai"]
 
 [tool.pytest.ini_options]
