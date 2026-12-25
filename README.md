@@ -174,6 +174,20 @@ toy domain), signal that the model is reading the one-line descriptions
 for which mechanism plausibly excludes floats, not guessing at random or
 anchoring on menu position.
 
+`examples/adversarial_bias_probe.py` goes one step further and asks *why*
+`clock-skew` specifically won 9/10 times: because of the name token, or
+because of what the sentence actually describes? It swaps the two
+sentences between the two display names and reruns 10 trials per
+condition. Baseline: `clock-skew` (with its own sentence) wins 10/10.
+Swapped: `clock-skew` (now carrying the *retry* sentence) still wins, but
+only 6/10 -- `network-retry-duplicate` (now carrying the *clock-skew*
+sentence) climbs to 4/10. Neither a clean name-effect nor a clean
+content-effect survives: the name token keeps some pull on its own (100%
+-> 60%, not a full flip to the other label), and the description's content
+clearly pulls weight too (the swap moved 4 of 10 picks). Reported as-is,
+without forcing a cleaner story than two conditions of 10 trials actually
+support.
+
 ## Status
 
 A toy, actively growing. Three Peircean primitives (`Observation`, `Anomaly`,
