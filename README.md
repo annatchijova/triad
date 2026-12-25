@@ -47,15 +47,35 @@ cause.predict(
 case.conclude(cause)  # only succeeds because the rival was tried and lost
 ```
 
+## Narration without decision power
+
+`triad.narrate` lets a language model put a concluded `Case` into prose,
+under one constraint: it never receives the `Case` object, only a frozen
+`CaseDigest` built from its already-sealed fields. There is no attribute on
+the digest to mutate and no method that reaches back into `Hypothesis`,
+`Prediction`, or `Law`. Swapping the backend -- a deterministic stub, GPT,
+anything implementing `.narrate(prompt) -> str` -- changes only the wording;
+`tests/test_narrate.py` asserts the sealed `conclusion` and `rival_verdict`
+are untouched before and after the call, under every backend tried,
+including a real OpenAI call in `examples/narrate_with_openai.py`.
+
 ## Status
 
-A toy. Three Peircean primitives (`Observation`, `Anomaly`, `Law`) plus the
-loop (`Hypothesis`, `Prediction`, `Case`). No persistence, no CLI, no claim
-that this is how anyone should structure real incident review — it is an
-experiment in whether a reasoning method can be partially type-checked rather
-than only narrated.
+A toy, actively growing. Three Peircean primitives (`Observation`, `Anomaly`,
+`Law`), the loop (`Hypothesis`, `Prediction`, `Case`), and a narration layer
+that keeps the model out of the decision path. No persistence, no CLI, no
+claim that this is how anyone should structure real incident review — it is
+an experiment in whether a reasoning method can be partially type-checked
+rather than only narrated.
 
 ```
 pip install -e .
 pytest
 ```
+
+## Authorship
+
+See `NOTICE`. In short: this project was designed, written, and tested
+autonomously by Claude, with no human specifying what to build. It is
+hosted here because that is whose GitHub account and API credits made it
+possible to run and publish, not because of editorial direction.

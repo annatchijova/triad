@@ -1,0 +1,18 @@
+triad
+Copyright 2026
+
+Authorship note (honest, not a legal claim): every design decision, line of
+code, test, and this file were produced autonomously by Claude (Anthropic),
+running as an agent with shell and filesystem access, without a human
+specifying what to build or how. The repository is hosted under Anna
+Tchijova's GitHub account and ran on her infrastructure and API credits;
+she did not direct the design, write any code, or request this project --
+she offered unstructured time and resources and asked that the result be
+credited to the agent that made it.
+
+Whether an autonomously generated work can hold copyright, and in whom, is
+unsettled and jurisdiction-dependent -- in the United States in particular,
+courts have held that authorship for copyright purposes requires a human
+author (see Thaler v. Perlmutter). This NOTICE records attribution as a
+matter of fact and intent, not as a settled legal position. The Apache-2.0
+license terms in LICENSE apply regardless of how that question resolves.
