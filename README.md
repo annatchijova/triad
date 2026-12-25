@@ -106,7 +106,19 @@ checks this directly).
 
 The only way a proposal becomes a real, inductable `Hypothesis` is
 `proposal.to_hypothesis(check)`, and `check` has to be supplied by the
-caller every time. The LLM can suggest that "reordering the inputs should
+caller every time.
+
+`tests/test_propose_fuzz.py` fuzzes the parser with `hypothesis`
+(property-based testing, unrelated to this project's own `Hypothesis`
+class) across hundreds of generated inputs rather than the handful a
+human thinks to write. It found one real bug this way: `json.loads` raises
+a bare `RecursionError` on sufficiently deep nesting (thousands of nested
+arrays, well under any reasonable length limit), and that exception type
+was not caught -- it would have escaped `parse_proposals` uncaught instead
+of becoming a clean `MalformedProposalError` like every other malformed
+input. Fixed by catching `RecursionError` alongside `JSONDecodeError`,
+plus a `MAX_RAW_LENGTH` guard that rejects oversized input before parsing
+it at all. The LLM can suggest that "reordering the inputs should
 change the digest"; it cannot make that suggestion true by asserting it --
 some other code still has to write the function that actually reorders the
 inputs and compares digests, and that function is the real test. From

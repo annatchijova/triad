@@ -72,7 +72,16 @@ def build_proposal_prompt(anomaly: Anomaly, n: int) -> str:
     )
 
 
+MAX_RAW_LENGTH = 50_000  # generous for any real LLM response; rejects pathological input early
+
+
 def parse_proposals(raw_text: str) -> list[ProposedHypothesis]:
+    if len(raw_text) > MAX_RAW_LENGTH:
+        raise MalformedProposalError(
+            f"backend output was {len(raw_text)} characters, over the "
+            f"{MAX_RAW_LENGTH}-character limit; refusing to parse it"
+        )
+
     text = raw_text.strip()
     if text.startswith("```"):
         text = text.strip("`")
@@ -82,7 +91,11 @@ def parse_proposals(raw_text: str) -> list[ProposedHypothesis]:
 
     try:
         items = json.loads(text)
-    except json.JSONDecodeError as exc:
+    except (json.JSONDecodeError, RecursionError) as exc:
+        # RecursionError is real: json.loads raises it on sufficiently deep
+        # nesting (e.g. thousands of nested arrays) well before the
+        # MAX_RAW_LENGTH guard above would catch it on short, deeply
+        # nested input such as "[[[[...]]]]"
         raise MalformedProposalError(f"backend output was not valid JSON: {exc}") from exc
 
     if not isinstance(items, list):
