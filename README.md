@@ -128,12 +128,47 @@ for p in proposals:
 hypothesis = proposals[0].to_hypothesis(lambda: my_real_check())  # human decides the check
 ```
 
+## Adversarial rounds against a Law
+
+`triad.adversary` sets a challenger LLM loose on an accepted `Law`, trying
+to break it -- but the challenger doesn't get to invent a scenario any more
+than the proposer gets to invent a check. It picks a name from a closed
+menu of pre-registered `World`s, each one ordinary deterministic code that
+builds a real concluded `Case` with a known ground-truth cause. A name
+outside the menu is rejected (`UnknownWorldError`); a world already tried
+is removed from the menu, so it cannot be repeated. The model's only power
+is which known, real scenario to try, and in what order.
+
+```python
+from triad import Law, World, run_adversarial_rounds
+
+law = Law(
+    "floats-cause-digest-drift",
+    statement="every digest-drift case is caused by a float in the decision path",
+    predicate=lambda case: case.conclusion.name.startswith("float"),
+)
+worlds = [
+    World("float-average", "...", lambda: build_float_average_case()),
+    World("clock-skew", "...", lambda: build_clock_skew_case()),  # a real counterexample
+]
+rounds = run_adversarial_rounds(law, worlds, backend)
+# rounds stop at the first REFUTED round; law.falsified is True from there on
+```
+
+Run against the real OpenAI API
+(`examples/adversarial_law_with_openai.py`) with a menu of four worlds --
+two that genuinely confirm the law (a float accumulator, a float average)
+and two that genuinely refute it (clock skew, a duplicated retry) --
+`gpt-4o-mini` picked `clock-skew` on round 1, ahead of either float world
+listed before it in the menu: it did not just take the first option, and
+it found a real break rather than asserting one.
+
 ## Status
 
 A toy, actively growing. Three Peircean primitives (`Observation`, `Anomaly`,
-a falsifiable `Law`), the loop (`Hypothesis`, `Prediction`, `Case`), a
-narration layer and a proposal layer that each let a model do real work
-(describe, suggest) while staying structurally unable to decide anything.
+a falsifiable `Law`), the loop (`Hypothesis`, `Prediction`, `Case`), and
+three ways an LLM can do real work -- describe, suggest, challenge -- while
+staying structurally unable to decide anything or execute arbitrary code.
 No persistence, no CLI, no claim that this is how anyone should structure
 real incident review — it is an experiment in whether a reasoning method
 can be partially type-checked rather than only narrated.

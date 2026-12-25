@@ -1,3 +1,11 @@
+from .adversary import (
+    Round,
+    UnknownWorldError,
+    World,
+    build_challenge_prompt,
+    pick_world,
+    run_adversarial_rounds,
+)
 from .core import (
     Anomaly,
     Case,
@@ -36,10 +44,16 @@ __all__ = [
     "Prediction",
     "ProposedHypothesis",
     "RefusalError",
+    "Round",
     "StubBackend",
     "TooCleanError",
+    "UnknownWorldError",
     "Verdict",
+    "World",
+    "build_challenge_prompt",
     "narrate",
+    "pick_world",
     "propose_hypotheses",
+    "run_adversarial_rounds",
     "seal_for_narration",
 ]
