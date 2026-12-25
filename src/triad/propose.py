@@ -54,18 +54,27 @@ class ProposedHypothesis:
 
 def build_proposal_prompt(anomaly: Anomaly, n: int) -> str:
     return (
-        f"An engineering anomaly was observed. Propose up to {n} distinct, "
-        "plausible candidate explanations.\n\n"
+        f"An anomaly was observed. Propose up to {n} distinct, plausible "
+        "candidate explanations.\n\n"
         f"Baseline (expected behavior): {anomaly.baseline}\n"
         f"Deviation observed: {anomaly.deviation}\n"
         f"Firsthand observation: {anomaly.observation.description}\n\n"
         "For each candidate, give:\n"
         '- "name": a short machine-safe identifier (lowercase, hyphens, no spaces)\n'
         '- "explains": what it explains, in one sentence\n'
-        '- "predicted_statement": one concrete, checkable prediction that would '
-        "be FALSE if this explanation were wrong -- not a restatement of the "
-        "explanation itself, and not an instruction, code snippet, or command "
-        "of any kind, since nothing you write here will ever be executed\n\n"
+        '- "predicted_statement": one concrete consequence that follows IF '
+        "THIS EXPLANATION IS TRUE -- something that would happen BECAUSE of "
+        "this specific cause, not a description of what would stay the same "
+        "if this cause were absent. Get the direction right: state what the "
+        "cause itself produces, not the null case where nothing is wrong.\n\n"
+        "Correct example, for an explanation like 'the kitchen is colder on "
+        "some mornings': predicted_statement = 'measured room temperature "
+        "on slow-rise mornings is lower than on fast-rise mornings' -- this "
+        "follows directly from the cause being true.\n"
+        "Wrong example (do not write this): predicted_statement = 'rise "
+        "time stays the same regardless of room temperature' -- this is "
+        "what you would expect if the cause were NOT temperature, which is "
+        "the opposite of what we want.\n\n"
         "Respond with ONLY a JSON array, no prose before or after it, in this "
         'exact shape: [{"name": "...", "explains": "...", '
         '"predicted_statement": "..."}]'

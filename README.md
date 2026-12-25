@@ -118,7 +118,35 @@ was not caught -- it would have escaped `parse_proposals` uncaught instead
 of becoming a clean `MalformedProposalError` like every other malformed
 input. Fixed by catching `RecursionError` alongside `JSONDecodeError`,
 plus a `MAX_RAW_LENGTH` guard that rejects oversized input before parsing
-it at all. The LLM can suggest that "reordering the inputs should
+it at all.
+
+## Does the proposal prompt generalize past software?
+
+`build_proposal_prompt()` talks about "an anomaly" generically, but every
+example so far was a software determinism bug. `examples/propose_different_domain.py`
+fed it something with no code at all: a home sourdough starter that rises
+inconsistently despite identical measured ingredients. The structural
+layer held up fine -- proper JSON, three clean fields, no crashes -- but
+reading the actual `predicted_statement` text across three separate calls
+(12 proposals total) turned up a real, 100%-reproducible defect: every
+single one stated the *null* consequence ("rise time stays the same
+regardless of room temperature") instead of the consequence that follows
+if the hypothesis is true ("room temperature is lower on slow-rise
+mornings"). Those are opposites -- if you wired up a check against the
+literal wording, confirming the stated prediction would have refuted the
+hypothesis it was supposed to support. The original software domain never
+surfaced this because its natural phrasing ("reordering changes the
+digest") happens to come out affirmative anyway; the bug was there from
+the start, just invisible in the one domain used to design the prompt.
+
+Fixed by rewriting the prompt with an explicit correct/wrong worked
+example pinning down the polarity, rather than trusting the model to infer
+direction from "would be FALSE if this explanation were wrong" (logically
+adequate, but evidently easy to invert in practice). Reran the same
+sourdough anomaly three more times post-fix: 12/12 proposals now state the
+affirmative consequence correctly. Reran the original software example
+once more too, to confirm the fix didn't regress the domain it was
+designed against -- it didn't. The LLM can suggest that "reordering the inputs should
 change the digest"; it cannot make that suggestion true by asserting it --
 some other code still has to write the function that actually reorders the
 inputs and compares digests, and that function is the real test. From
