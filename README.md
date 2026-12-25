@@ -18,7 +18,8 @@ by construction:
   fits two competing explanations equally well is not evidence for either,
   and the caller must explicitly say `accept_tied=True` to proceed anyway.
 - A `Law` (Thirdness) can only absorb `Case`s that already reached a
-  conclusion through this path.
+  conclusion through this path -- and `Law` is falsifiable, not a tally: see
+  below.
 
 ## Example
 
@@ -45,6 +46,32 @@ cause.predict(
     lambda: seal([0.1, 0.2, 0.3]) != seal([0.3, 0.2, 0.1]),
 )
 case.conclude(cause)  # only succeeds because the rival was tried and lost
+```
+
+## A Law can break
+
+A `Law` is a claim that a `predicate` -- a checkable function of a concluded
+`Case` -- will hold for every future case of its kind. `law.test(case)`
+either adds support (`Verdict.CONFIRMED`) or registers a genuine
+counterexample and sets `law.falsified = True` (`Verdict.REFUTED`). A
+falsified law does not quietly keep collecting support alongside its
+counterexample: `test()` on an already-falsified law raises, forcing the
+caller to restate a narrower law instead of pretending the old one still
+holds. `law.attempt_refutation(candidates)` runs a batch against the law and
+stops at the first counterexample, rather than finishing the batch to
+accumulate a reassuring tally:
+
+```python
+from triad import Law, Verdict
+
+law = Law(
+    "floats-cause-digest-drift",
+    statement="every digest-drift case is explained by a float in the path",
+    predicate=lambda case: case.conclusion.name.startswith("float-"),
+)
+law.absorb(case_0)          # confirms, if case_0's conclusion starts with "float-"
+law.test(case_1)            # Verdict.REFUTED if case_1's cause was something else
+assert law.falsified        # True the moment one real counterexample lands
 ```
 
 ## Narration without decision power

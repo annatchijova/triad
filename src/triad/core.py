@@ -129,22 +129,74 @@ class Case:
 
 
 class Law:
-    """Thirdness: the general rule, backed by every Case that confirmed it."""
+    """Thirdness: the general rule, held only as long as nothing refutes it.
 
-    def __init__(self, name: str, statement: str):
+    A Law is not a tally of supporting cases; it is a falsifiable claim
+    about what every future Case of its kind will conclude. `predicate`
+    states that claim as a checkable function of a concluded Case. Each
+    `test()` either adds supporting weight or breaks the law outright --
+    there is no state in between, and a broken law cannot quietly keep
+    collecting support as if nothing happened.
+    """
+
+    def __init__(self, name: str, statement: str, predicate: Callable[["Case"], bool]):
         self.name = name
         self.statement = statement
+        self.predicate = predicate
         self.cases: list[Case] = []
+        self.counterexamples: list[Case] = []
 
-    def absorb(self, case: Case) -> "Law":
+    def test(self, case: Case) -> Verdict:
         if case.conclusion is None:
             raise RefusalError(
                 "case has no concluded hypothesis yet: a law cannot be "
-                "built from an unresolved case"
+                "tested against an unresolved case"
             )
-        self.cases.append(case)
+        if self.falsified:
+            raise RefusalError(
+                f"law {self.name!r} was already falsified by a counterexample; "
+                "a broken law cannot accrue further support without being "
+                "restated. See .counterexamples and state a narrower law."
+            )
+        if self.predicate(case):
+            self.cases.append(case)
+            return Verdict.CONFIRMED
+        self.counterexamples.append(case)
+        return Verdict.REFUTED
+
+    def attempt_refutation(self, candidates: list[Case]) -> Verdict:
+        """Actively try to break the law against a batch of candidate cases,
+        stopping at the first one that refutes it rather than finishing the
+        batch to accumulate support."""
+        for case in candidates:
+            if self.test(case) is Verdict.REFUTED:
+                return Verdict.REFUTED
+        return Verdict.CONFIRMED
+
+    # kept only because it reads naturally when the caller already knows
+    # the case will confirm; it still goes through the same falsifiable path
+    def absorb(self, case: Case) -> "Law":
+        verdict = self.test(case)
+        if verdict is Verdict.REFUTED:
+            raise RefusalError(
+                f"case {case.anomaly.deviation!r} does not satisfy law "
+                f"{self.name!r}'s predicate: this is a counterexample, not "
+                "support. The law is now falsified; see .counterexamples."
+            )
         return self
+
+    @property
+    def falsified(self) -> bool:
+        return len(self.counterexamples) > 0
 
     @property
     def support(self) -> int:
         return len(self.cases)
+
+    @property
+    def status(self) -> str:
+        if self.falsified:
+            return "falsified"
+        if self.cases:
+            return "holding"
+        return "untested"
